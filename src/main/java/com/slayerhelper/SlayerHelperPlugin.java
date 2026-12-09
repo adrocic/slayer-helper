@@ -1,6 +1,11 @@
 package com.slayerhelper;
 
 import com.slayerhelper.data.SlayerTaskRepository;
+import com.slayerhelper.guidance.GuidanceService;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.GameState;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.PluginMessage;
 import com.slayerhelper.ui.panels.SlayerPluginPanel;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -30,11 +35,15 @@ public class SlayerHelperPlugin extends Plugin {
 	@Inject
 	private ClientThread clientThread;
 
+	@Inject
+	private GuidanceService guidanceService;
+
 	private SlayerPluginPanel slayerPanel;
 	private NavigationButton navButton;
 
 	@Override
 	protected void startUp() {
+		guidanceService.start();
 		slayerPanel = injector.getInstance(SlayerPluginPanel.class);
 		navButton = getNavButton();
 		clientToolbar.addNavigation(navButton);
@@ -47,10 +56,23 @@ public class SlayerHelperPlugin extends Plugin {
 
 	@Override
 	protected void shutDown() {
+		guidanceService.stop();
 		if (navButton != null) {
 			clientToolbar.removeNavigation(navButton);
 		}
 		slayerTaskRepository.clear();
+	}
+
+	@Subscribe
+	public void onPluginMessage(PluginMessage event) {
+		guidanceService.onPluginMessage(event);
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event) {
+		if (event.getGameState() != GameState.LOGGED_IN) {
+			guidanceService.clear();
+		}
 	}
 
 	private NavigationButton getNavButton() {

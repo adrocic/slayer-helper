@@ -1,6 +1,8 @@
 package com.slayerhelper.ui.panels;
 
 import com.slayerhelper.data.SlayerMaster;
+import com.slayerhelper.guidance.GuidanceService;
+import com.slayerhelper.guidance.GuidancePanel;
 import com.slayerhelper.data.SlayerTaskRepository;
 import com.slayerhelper.domain.SlayerTask;
 import com.slayerhelper.util.SlayerTasksFetcher;
@@ -27,15 +29,17 @@ public class SlayerPluginPanel extends PluginPanel {
     private final SlayerTasksFetcher slayerTasksFetcher;
     private final SearchBar searchBar;
     private final ItemManager itemManager;
+    private final GuidanceService guidanceService;
     private final DefaultListModel<SlayerTask> listModel = new DefaultListModel<>();
     private final String[] tabImageNamesWithExtensions = {
             "world_map.png", "inventory.png", "protect_from_all.png", "combat.png", "slayer_icon.png"
     };
 
     @Inject
-    public SlayerPluginPanel(SlayerTaskRepository slayerTaskRepository, ItemManager itemManager) {
+    public SlayerPluginPanel(SlayerTaskRepository slayerTaskRepository, ItemManager itemManager, GuidanceService guidanceService) {
         this.slayerTasksFetcher = new SlayerTasksFetcher(slayerTaskRepository);
         this.itemManager = itemManager;
+        this.guidanceService = guidanceService;
         searchBar = new SearchBar(this::filterList, this::clearFilter);
         createTaskListPanel(new ArrayList<>());
     }
@@ -180,6 +184,7 @@ public class SlayerPluginPanel extends PluginPanel {
         JButton wiki = WikiUtil.createLinkButton("Open Wiki", WikiUtil.getWikiUrl("monster", task.getMonster()));
         wiki.setAlignmentX(Component.CENTER_ALIGNMENT);
         detailPanel.add(wiki);
+        detailPanel.add(new GuidancePanel(guidanceService, task));
         detailPanel.add(closeWrapper);
 
         revalidate();
