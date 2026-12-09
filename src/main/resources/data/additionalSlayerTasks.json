@@ -4,21 +4,14 @@
     "locations": [
       "The Great Conch"
     ],
-    "attackStyles": [
-      "Melee"
-    ],
     "alternatives": [
-      "Shellbane gryphon",
-      "Dire Gryphon"
+      "Shellbane gryphon"
     ]
   },
   {
     "taskRow": 9415,
     "locations": [
       "Ynysdail Cavern"
-    ],
-    "attackStyles": [
-      "Magic"
     ],
     "alternatives": [
       "Elder aquanite"
@@ -27,7 +20,7 @@
   {
     "taskRow": 9416,
     "locations": [
-      "Grimstone"
+      "Grimstone Dungeon"
     ],
     "attackStyles": [
       "Melee",
@@ -51,11 +44,21 @@
   {
     "taskRow": 7201,
     "locations": [
-      "Vampyrium"
+      "Apsul Hunting Ground",
+      "Virer Hunting Ground"
     ],
     "attackStyles": [
       "Melee",
       "Ranged"
+    ],
+    "attributes": [
+      "Vampyre"
+    ],
+    "itemsRequired": [
+      "Ivandis flail or stronger vampyrebane weapon"
+    ],
+    "alternatives": [
+      "Blood-starved venator"
     ]
   },
   {
@@ -70,8 +73,7 @@
       "Morytania Spider Cave"
     ],
     "alternatives": [
-      "Araxxor",
-      "Dreadborn Araxyte"
+      "Araxxor"
     ]
   },
   {
@@ -125,9 +127,7 @@
   },
   {
     "taskRow": 6330,
-    "locations": [
-      "Catacombs of Kourend"
-    ]
+    "locations": []
   },
   {
     "taskRow": 6332,

@@ -45,7 +45,7 @@ public class GuidanceService {
     private volatile long generation;
     private WorldMapPoint marker;
     private String queryId;
-    private Object routeTarget;
+    private Map<net.runelite.api.coords.WorldPoint, Option> candidates = Map.of();
     private Consumer<String> routeStatus;
 
     @Value
@@ -70,7 +70,7 @@ public class GuidanceService {
         generation++;
         clientThread.invoke(() -> {
             queryId = null;
-            routeTarget = null;
+            candidates = Map.of();
             routeStatus = null;
             if (marker != null) {
                 points.remove(marker);
@@ -179,36 +179,73 @@ public class GuidanceService {
                 return;
             }
             queryId = null;
-            routeTarget = null;
             routeStatus = null;
             if (marker != null) {
                 points.remove(marker);
             }
-            marker = new WorldMapPoint(location.getWaypoint(), pin());
-            marker.setTooltip(task.getMonster() + " - " + location.getName());
-            marker.setName("Slayer Helper: " + location.getName());
-            marker.setJumpOnClick(true);
-            points.add(marker);
-            if (client.getWorldMap() != null) {
-                client.getWorldMap().setWorldMapPositionTarget(location.getWaypoint());
-            }
+            placeMarker(task.getMonster(), location);
             if (!route) {
                 reply(status, "Waypoint placed. Open the world map to view it.", token);
                 return;
             }
-            Object target = location.getWaypoint();
-            if (!current.getGear().isEmpty()) {
-                List<Set<Integer>> groups = new ArrayList<>();
-                for (GearRequirement req : current.getGear()) {
-                    groups.add(req.getAlternatives());
-                }
-                target = Map.of("point", location.getWaypoint(), "requirements", groups);
-            }
+            Object target = targetFor(current);
+            candidates = Map.of(location.getWaypoint(), current);
             queryId = UUID.randomUUID().toString();
-            routeTarget = target;
             routeStatus = status;
             reply(status, "Waypoint placed; querying Shortest Path (requires a compatible enabled plugin).", token);
             eventBus.post(new PluginMessage("shortestpath", "query", Map.of("id", queryId, "target", target)));
+        });
+    }
+
+    private void placeMarker(String name, GuidanceLocation location) {
+        if (marker != null) {
+            points.remove(marker);
+        }
+        marker = new WorldMapPoint(location.getWaypoint(), pin());
+        marker.setTooltip(name + " - " + location.getName());
+        marker.setName("Slayer Helper: " + location.getName());
+        marker.setJumpOnClick(true);
+        points.add(marker);
+        if (client.getWorldMap() != null) {
+            client.getWorldMap().setWorldMapPositionTarget(location.getWaypoint());
+        }
+    }
+
+    private static Object targetFor(Option option) {
+        if (option.getGear().isEmpty()) {
+            return option.getLocation().getWaypoint();
+        }
+        List<Set<Integer>> groups = new ArrayList<>();
+        for (GearRequirement req : option.getGear()) {
+            groups.add(req.getAlternatives());
+        }
+        return Map.of("point", option.getLocation().getWaypoint(), "requirements", groups);
+    }
+
+    /** Explicit user action: ask the pathfinder to choose among currently eligible destinations. */
+    public void guideFastest(SlayerTask task, Consumer<String> status) {
+        long token = generation;
+        clientThread.invoke(() -> {
+            if (!active || generation != token) {
+                return;
+            }
+            Map<net.runelite.api.coords.WorldPoint, Option> eligible = new java.util.LinkedHashMap<>();
+            List<Object> targets = new ArrayList<>();
+            for (Option option : evaluate(task)) {
+                if (option.getBlockers().isEmpty()) {
+                    eligible.put(option.getLocation().getWaypoint(), option);
+                    targets.add(targetFor(option));
+                }
+            }
+            if (targets.isEmpty()) {
+                reply(status, "No eligible documented destination.", token);
+                return;
+            }
+            queryId = UUID.randomUUID().toString();
+            candidates = Map.copyOf(eligible);
+            routeStatus = status;
+            reply(status, "Comparing routes with Shortest Path. If no response, select a map waypoint manually.", token);
+            eventBus.post(new PluginMessage("shortestpath", "query", Map.of("id", queryId, "target", targets)));
         });
     }
 
@@ -221,10 +258,10 @@ public class GuidanceService {
                 return;
             }
             Consumer<String> status = routeStatus;
-            Object target = routeTarget;
+            Map<net.runelite.api.coords.WorldPoint, Option> options = candidates;
+            candidates = Map.of();
             queryId = null;
             routeStatus = null;
-            routeTarget = null;
             if (!Boolean.TRUE.equals(event.getData().get("reached"))) {
                 reply(status, "No verified route found. Waypoint retained; check travel unlocks.", generation);
                 return;
@@ -234,10 +271,17 @@ public class GuidanceService {
                 reply(status, "Route found, but required items were not found in inventory or known bank. Prepare first.", generation);
                 return;
             }
-            eventBus.post(new PluginMessage("shortestpath", "path", Map.of("target", target)));
+            Object point = event.getData().get("target");
+            Option winner = options.get(point);
+            if (winner == null) {
+                reply(status, "Route response did not identify a known destination. Choose a location manually.", generation);
+                return;
+            }
+            placeMarker("Slayer", winner.getLocation());
+            eventBus.post(new PluginMessage("shortestpath", "path", Map.of("target", targetFor(winner))));
             reply(status, Boolean.TRUE.equals(event.getData().get("bankVisited"))
-                ? "Route requested via bank. Verify required gear before entering."
-                : "Route requested. Follow the marked path and verify gear before entering.", generation);
+                ? winner.getLocation().getName() + ": route via bank requested. Verify gear before entering."
+                : winner.getLocation().getName() + ": route requested. Verify gear before entering.", generation);
         });
     }
 

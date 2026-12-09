@@ -9,7 +9,7 @@ import javax.swing.BorderFactory;
 import net.runelite.client.ui.ColorScheme;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JLabel;
+import javax.swing.JCheckBox;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
@@ -21,6 +21,8 @@ public class GuidancePanel extends JPanel {
     private final JPanel locations = new JPanel();
     private final JTextArea status = text("Check travel requirements to begin.");
     private int revision;
+    private List<GuidanceService.Option> lastOptions = List.of();
+    private final JCheckBox eligibleOnly = new JCheckBox("Hide restricted locations");
 
     public GuidancePanel(GuidanceService service, SlayerTask task) {
         this.service = service;
@@ -29,6 +31,10 @@ public class GuidancePanel extends JPanel {
         setOpaque(false);
         JButton refresh = new JButton("Check travel & gear");
         refresh.addActionListener(e -> refresh());
+        JButton fastest = new JButton("Find fastest eligible route");
+        fastest.addActionListener(e -> service.guideFastest(task, status::setText));
+        eligibleOnly.setOpaque(false);
+        eligibleOnly.addActionListener(e -> render(lastOptions));
         JButton clear = new JButton("Clear Slayer waypoint");
         clear.addActionListener(e -> {
             service.clear();
@@ -40,6 +46,10 @@ public class GuidancePanel extends JPanel {
         refresh.setAlignmentX(LEFT_ALIGNMENT);
         clear.setAlignmentX(LEFT_ALIGNMENT);
         buttons.add(refresh);
+        fastest.setAlignmentX(LEFT_ALIGNMENT);
+        eligibleOnly.setAlignmentX(LEFT_ALIGNMENT);
+        buttons.add(fastest);
+        buttons.add(eligibleOnly);
         buttons.add(clear);
         add(buttons, BorderLayout.NORTH);
         locations.setLayout(new BoxLayout(locations, BoxLayout.Y_AXIS));
@@ -63,11 +73,16 @@ public class GuidancePanel extends JPanel {
     }
 
     private void render(List<GuidanceService.Option> options) {
+        lastOptions = options;
         locations.removeAll();
         if (options.isEmpty()) {
             locations.add(text("No validated travel waypoints for this task yet. Use the Wiki and existing locations tab."));
         }
+        if (eligibleOnly.isSelected() && !options.isEmpty() && options.stream().noneMatch(o -> o.getBlockers().isEmpty())) {
+            locations.add(text("No locations meet the documented requirements. Uncheck the filter to see why."));
+        }
         for (GuidanceService.Option option : options.stream()
+            .filter(o -> !eligibleOnly.isSelected() || o.getBlockers().isEmpty())
             .sorted(Comparator.comparing(o -> !o.getBlockers().isEmpty()))
             .collect(java.util.stream.Collectors.toList())) {
             JPanel card = new JPanel();

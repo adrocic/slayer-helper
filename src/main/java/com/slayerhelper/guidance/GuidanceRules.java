@@ -71,6 +71,27 @@ public final class GuidanceRules {
             result.add(new GearRequirement("Facemask or Slayer helmet",
                 alternatives(ItemID.SLAYER_FACEMASK, ItemID.SLAYER_HELM, ItemID.SLAYER_HELM_I)));
         }
+        if (Set.of("cockatrice", "cockatrices", "basilisk", "basilisks").contains(name)) {
+            result.add(new GearRequirement("Mirror shield or V's shield (equip)",
+                Set.of(ItemID.SLAYER_MIRROR_SHIELD, ItemID.VIKINGEXILE_V_SHIELD)));
+        }
+        if (Set.of("rockslug", "rockslugs").contains(name)) {
+            result.add(new GearRequirement("Bag of salt (finisher)", Set.of(ItemID.SLAYER_BAG_OF_SALT)));
+        }
+        if (Set.of("cave horror", "cave horrors").contains(name)) {
+            result.add(new GearRequirement("Witchwood icon or Slayer helmet (equip)",
+                alternatives(ItemID.WITCHWOOD_ICON, ItemID.SLAYER_HELM, ItemID.SLAYER_HELM_I)));
+        }
+        if (Set.of("wall beast", "wall beasts").contains(name)) {
+            result.add(new GearRequirement("Spiny helmet or Slayer helmet (equip)",
+                alternatives(ItemID.WALLBEAST_SPIKE_HELMET, ItemID.SLAYER_HELM, ItemID.SLAYER_HELM_I)));
+        }
+        if (Set.of("harpie bug swarm", "harpie bug swarms").contains(name)) {
+            result.add(new GearRequirement("Lit bug lantern (equip)", Set.of(ItemID.SLAYER_BUGLAN_ON)));
+        }
+        if (Set.of("killerwatt", "killerwatts").contains(name)) {
+            result.add(new GearRequirement("Insulated boots (equip)", Set.of(ItemID.SLAYER_BOOTS)));
+        }
         return result;
     }
 }
