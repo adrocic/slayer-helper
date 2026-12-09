@@ -48,12 +48,43 @@ public final class GuidanceCatalog {
             "Surface ladder; deeper areas can require a dusty key or Agility shortcut. Route to entrance only."),
         new GuidanceLocation("Chasm of Fire", new WorldPoint(1435, 3671, 0),
             Set.of("lesser demons", "lesser demon", "greater demons", "greater demon",
-                "black demons", "black demon"), null, 0, true, false,
-            "Entrance to task-only demon areas; choose the appropriate floor."),
+                "black demons", "black demon"), null, 0, false, false,
+            "Entrance to demon areas; choose the appropriate floor."),
         new GuidanceLocation("Wyrmscraig Cavern", new WorldPoint(2530, 2205, 0),
             Set.of("wyrms", "wyrm"), Quest.FALLEN_FROM_GRACE, 62, false, false,
             "Cavern approach; conservative full-quest requirement. Check boat size and cave access.")
     );
+
+    public enum CannonStatus {
+        ALLOWED("Allowed in documented area"), PROHIBITED("Not allowed"), UNKNOWN("Not verified");
+
+        private final String label;
+
+        CannonStatus(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+    }
+
+    // Unknown is intentionally not interpreted as allowed. Dungeon-wide
+    // labels are limited to places whose rules have been independently checked.
+    public static CannonStatus cannonStatus(GuidanceLocation location) {
+        switch (location.getName()) {
+            case "Chasm of Fire":
+            case "Wyrmscraig Cavern":
+                return CannonStatus.ALLOWED;
+            case "Slayer Tower":
+            case "Catacombs of Kourend":
+            case "Forthos Dungeon":
+            case "Karuulm Slayer Dungeon":
+                return CannonStatus.PROHIBITED;
+            default:
+                return CannonStatus.UNKNOWN;
+        }
+    }
 
     public static List<GuidanceLocation> forTask(String task) {
         return LOCATIONS.stream().filter(location -> location.supports(task)).collect(Collectors.toList());

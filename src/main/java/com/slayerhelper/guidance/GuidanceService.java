@@ -29,6 +29,7 @@ import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.ui.overlay.worldmap.WorldMapPoint;
 import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
@@ -40,6 +41,12 @@ public class GuidanceService {
     @Inject private ClientThread clientThread;
     @Inject private EventBus eventBus;
     @Inject private WorldMapPointManager points;
+    @Inject private ConfigManager config;
+    private static final String CONFIG_GROUP = "slayer-helper-guidance";
+    private SlayerTask pendingTask;
+    private String pendingAssignment;
+    private int pendingArea;
+    private long queryDeadline;
 
     private volatile boolean active;
     private volatile long generation;
@@ -69,7 +76,7 @@ public class GuidanceService {
     public void clear() {
         generation++;
         clientThread.invoke(() -> {
-            queryId = null;
+            resetQuery();
             candidates = Map.of();
             routeStatus = null;
             if (marker != null) {
@@ -115,13 +122,6 @@ public class GuidanceService {
         List<String> blockers = GuidanceRules.blockers(location, client.getWorldType().contains(WorldType.MEMBERS),
             client.getRealSkillLevel(Skill.SLAYER), task.getSlayerLevel(), client.getRealSkillLevel(Skill.SAILING),
             questComplete, matching, restricted, assignedArea);
-        // A Hydra assignment is needed for the normal Hydra chamber.
-        String name = GuidanceLocation.normalize(task.getMonster());
-        if ("Karuulm Slayer Dungeon".equals(location.getName())
-            && Set.of("hydra", "hydras").contains(name) && !matching) {
-            blockers.add("Matching active Hydra assignment required");
-        }
-
         Set<Integer> worn = itemIds(client.getItemContainer(InventoryID.WORN));
         Set<Integer> carried = new HashSet<>(worn);
         carried.addAll(itemIds(client.getItemContainer(InventoryID.INV)));
@@ -178,11 +178,7 @@ public class GuidanceService {
                 reply(status, "Unavailable: " + String.join("; ", current.getBlockers()), token);
                 return;
             }
-            queryId = null;
-            routeStatus = null;
-            if (marker != null) {
-                points.remove(marker);
-            }
+            resetQuery();
             placeMarker(task.getMonster(), location);
             if (!route) {
                 reply(status, "Waypoint placed. Open the world map to view it.", token);
@@ -190,8 +186,7 @@ public class GuidanceService {
             }
             Object target = targetFor(current);
             candidates = Map.of(location.getWaypoint(), current);
-            queryId = UUID.randomUUID().toString();
-            routeStatus = status;
+            beginQuery(task, status);
             reply(status, "Waypoint placed; querying Shortest Path (requires a compatible enabled plugin).", token);
             eventBus.post(new PluginMessage("shortestpath", "query", Map.of("id", queryId, "target", target)));
         });
@@ -223,7 +218,7 @@ public class GuidanceService {
     }
 
     /** Explicit user action: ask the pathfinder to choose among currently eligible destinations. */
-    public void guideFastest(SlayerTask task, Consumer<String> status) {
+    public void guideFastest(SlayerTask task, boolean cannonOnly, Consumer<String> status) {
         long token = generation;
         clientThread.invoke(() -> {
             if (!active || generation != token) {
@@ -232,7 +227,8 @@ public class GuidanceService {
             Map<net.runelite.api.coords.WorldPoint, Option> eligible = new java.util.LinkedHashMap<>();
             List<Object> targets = new ArrayList<>();
             for (Option option : evaluate(task)) {
-                if (option.getBlockers().isEmpty()) {
+                if (option.getBlockers().isEmpty() && (!cannonOnly
+                    || GuidanceCatalog.cannonStatus(option.getLocation()) == GuidanceCatalog.CannonStatus.ALLOWED)) {
                     eligible.put(option.getLocation().getWaypoint(), option);
                     targets.add(targetFor(option));
                 }
@@ -241,9 +237,8 @@ public class GuidanceService {
                 reply(status, "No eligible documented destination.", token);
                 return;
             }
-            queryId = UUID.randomUUID().toString();
             candidates = Map.copyOf(eligible);
-            routeStatus = status;
+            beginQuery(task, status);
             reply(status, "Comparing routes with Shortest Path. If no response, select a map waypoint manually.", token);
             eventBus.post(new PluginMessage("shortestpath", "query", Map.of("id", queryId, "target", targets)));
         });
@@ -259,9 +254,13 @@ public class GuidanceService {
             }
             Consumer<String> status = routeStatus;
             Map<net.runelite.api.coords.WorldPoint, Option> options = candidates;
-            candidates = Map.of();
-            queryId = null;
-            routeStatus = null;
+            SlayerTask task = pendingTask;
+            boolean contextChanged = contextChanged();
+            resetQuery();
+            if (contextChanged) {
+                reply(status, "Assignment changed during route calculation. Check requirements again.", generation);
+                return;
+            }
             if (!Boolean.TRUE.equals(event.getData().get("reached"))) {
                 reply(status, "No verified route found. Waypoint retained; check travel unlocks.", generation);
                 return;
@@ -277,12 +276,70 @@ public class GuidanceService {
                 reply(status, "Route response did not identify a known destination. Choose a location manually.", generation);
                 return;
             }
-            placeMarker("Slayer", winner.getLocation());
-            eventBus.post(new PluginMessage("shortestpath", "path", Map.of("target", targetFor(winner))));
+            Option checked = evaluateLocation(task, winner.getLocation());
+            if (!checked.getBlockers().isEmpty() || !checked.getGear().equals(winner.getGear())) {
+                reply(status, "Access or gear requirements changed. Recalculate the route.", generation);
+                return;
+            }
+            placeMarker(task.getMonster(), checked.getLocation());
+            eventBus.post(new PluginMessage("shortestpath", "path", Map.of("target", targetFor(checked))));
             reply(status, Boolean.TRUE.equals(event.getData().get("bankVisited"))
                 ? winner.getLocation().getName() + ": route via bank requested. Verify gear before entering."
                 : winner.getLocation().getName() + ": route requested. Verify gear before entering.", generation);
         });
+    }
+
+    private void beginQuery(SlayerTask task, Consumer<String> status) {
+        queryId = UUID.randomUUID().toString();
+        pendingTask = task;
+        pendingAssignment = currentAssignment.read();
+        pendingArea = client.getVarpValue(VarPlayerID.SLAYER_AREA);
+        queryDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        routeStatus = status;
+    }
+
+    private boolean contextChanged() {
+        return client.getGameState() != GameState.LOGGED_IN
+            || !java.util.Objects.equals(pendingAssignment, currentAssignment.read())
+            || pendingArea != client.getVarpValue(VarPlayerID.SLAYER_AREA);
+    }
+
+    private void resetQuery() {
+        queryId = null;
+        candidates = Map.of();
+        routeStatus = null;
+        pendingTask = null;
+        pendingAssignment = null;
+    }
+
+    /** Called from GameTick; no polling or network calls when no query is pending. */
+    public void checkPendingQuery() {
+        if (queryId != null && System.nanoTime() - queryDeadline >= 0) {
+            Consumer<String> status = routeStatus;
+            resetQuery();
+            reply(status, "No route response. Enable a compatible Shortest Path release or use the map marker.", generation);
+        }
+    }
+
+    private static String favoriteKey(SlayerTask task) {
+        return "favorite_" + GuidanceLocation.normalize(task.getMonster()).replace(' ', '_');
+    }
+
+    public String favorite(SlayerTask task) {
+        return config.getRSProfileKey() == null ? null
+            : config.getRSProfileConfiguration(CONFIG_GROUP, favoriteKey(task));
+    }
+
+    public boolean setFavorite(SlayerTask task, GuidanceLocation location, boolean selected) {
+        if (config.getRSProfileKey() == null) {
+            return false;
+        }
+        if (selected) {
+            config.setRSProfileConfiguration(CONFIG_GROUP, favoriteKey(task), location.getName());
+        } else if (location.getName().equals(favorite(task))) {
+            config.unsetRSProfileConfiguration(CONFIG_GROUP, favoriteKey(task));
+        }
+        return true;
     }
 
     private void reply(Consumer<String> callback, String text, long token) {

@@ -45,7 +45,7 @@ public final class GuidanceRules {
 
     private static Set<Integer> alternatives(Integer... ids) {
         return Stream.of(ids).flatMap(id -> Stream.concat(Stream.of(id),
-            ItemVariationMapping.getVariations(id).stream())).collect(Collectors.toSet());
+            ItemVariationMapping.getVariations(ItemVariationMapping.map(id)).stream())).collect(Collectors.toSet());
     }
 
     public static List<GearRequirement> gear(String task, boolean heatProtection, boolean heatExempt) {

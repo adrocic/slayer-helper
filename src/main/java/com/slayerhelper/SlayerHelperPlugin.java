@@ -109,6 +109,9 @@ public class SlayerHelperPlugin extends Plugin {
 
     @Subscribe
     public void onGameTick(GameTick event) {
+        if (running) {
+            guidanceService.checkPendingQuery();
+        }
         if (running && assignmentDirty && client.getGameState() == GameState.LOGGED_IN) {
             assignmentDirty = false;
             publishAssignment(currentAssignment.read());

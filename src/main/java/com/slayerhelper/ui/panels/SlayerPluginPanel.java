@@ -163,7 +163,7 @@ public class SlayerPluginPanel extends PluginPanel {
         travel.add(new Tab(icon("world_map.png"), task.getLocations(), "Map Location").getContent());
         JPanel gear = column();
         gear.add(new Tab(icon("inventory.png"), task.getItemsRequired(), "Items Needed", itemManager).getContent());
-        JLabel hint = new JLabel("Check location-specific gear in Travel.");
+        JLabel hint = new JLabel("<html>Check location-specific gear in Travel.<br>Bring suitable food, combat supplies and an exit teleport as needed.</html>");
         hint.setForeground(Color.LIGHT_GRAY);
         gear.add(hint);
         JPanel info = column();

@@ -14,6 +14,8 @@ Verified facts used in the correction pass:
 
 Aquanite access requires 73 Sailing and an adamant-or-better keel; Frost dragons require 87 Sailing. Do not add navigable destinations until coordinates, boat restrictions and access are verified. Wyrm footwear depends on location, not the assignment itself. Current gear checker is partial; it does not certify combat readiness.
 
-Remaining: full location catalog and individual spawn-area validation, complete equipment rules including recommended supplies, favorites, static combat-stat references, cannon and multicombat filters, robust route timeout, account changes during pending routes, resource loading off the client thread, compilation and user in-game verification. No analytics, loot tracking or custom pathfinding.
+A profile-scoped favorite per task, cannon filtering for verified dungeon-wide rules, query timeout and assignment-change recheck have been added. Chasm of Fire no longer requires an assignment; ordinary hydras do not require one either (Alchemical Hydra does). Cannon rules: https://oldschool.runescape.wiki/w/Chasm_of_Fire, https://oldschool.runescape.wiki/w/Slayer_Tower, https://oldschool.runescape.wiki/w/Forthos_Dungeon, https://oldschool.runescape.wiki/w/Wyrm.
+
+Remaining: full location catalog and individual spawn-area validation, complete equipment rules including optional unlocks and recommended supplies, static combat-stat references, full cannon/multicombat coverage, resource loading off the client thread, compilation and user in-game verification. No analytics, loot tracking or custom pathfinding.
 
 Generated-by: ChatGPT

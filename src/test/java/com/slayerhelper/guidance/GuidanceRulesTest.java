@@ -33,6 +33,18 @@ public class GuidanceRulesTest {
     }
 
     @Test
+    public void cannonFilterDoesNotTreatUnknownAsAllowed() {
+        GuidanceLocation tower = GuidanceCatalog.forTask("Bloodvelds").get(0);
+        assertEquals(GuidanceCatalog.CannonStatus.PROHIBITED, GuidanceCatalog.cannonStatus(tower));
+        GuidanceLocation chasm = GuidanceCatalog.forTask("Greater demons").stream()
+            .filter(location -> location.getName().equals("Chasm of Fire")).findFirst().orElseThrow();
+        assertEquals(GuidanceCatalog.CannonStatus.ALLOWED, GuidanceCatalog.cannonStatus(chasm));
+        assertFalse(chasm.isTaskOnly());
+        GuidanceLocation fremennik = GuidanceCatalog.forTask("Basilisks").get(0);
+        assertEquals(GuidanceCatalog.CannonStatus.UNKNOWN, GuidanceCatalog.cannonStatus(fremennik));
+    }
+
+    @Test
     public void heatProtectionRespectsDiaryExemption() {
         assertEquals(1, GuidanceRules.gear("wyrms", true, false).size());
         assertTrue(GuidanceRules.gear("wyrms", true, true).isEmpty());

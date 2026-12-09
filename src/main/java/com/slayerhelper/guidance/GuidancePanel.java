@@ -23,6 +23,7 @@ public class GuidancePanel extends JPanel {
     private int revision;
     private List<GuidanceService.Option> lastOptions = List.of();
     private final JCheckBox eligibleOnly = new JCheckBox("Hide restricted locations");
+    private final JCheckBox cannonOnly = new JCheckBox("Known cannon locations only");
 
     public GuidancePanel(GuidanceService service, SlayerTask task) {
         this.service = service;
@@ -32,9 +33,11 @@ public class GuidancePanel extends JPanel {
         JButton refresh = new JButton("Check travel & gear");
         refresh.addActionListener(e -> refresh());
         JButton fastest = new JButton("Find fastest eligible route");
-        fastest.addActionListener(e -> service.guideFastest(task, status::setText));
+        fastest.addActionListener(e -> service.guideFastest(task, cannonOnly.isSelected(), status::setText));
         eligibleOnly.setOpaque(false);
         eligibleOnly.addActionListener(e -> render(lastOptions));
+        cannonOnly.setOpaque(false);
+        cannonOnly.addActionListener(e -> render(lastOptions));
         JButton clear = new JButton("Clear Slayer waypoint");
         clear.addActionListener(e -> {
             service.clear();
@@ -50,6 +53,8 @@ public class GuidancePanel extends JPanel {
         eligibleOnly.setAlignmentX(LEFT_ALIGNMENT);
         buttons.add(fastest);
         buttons.add(eligibleOnly);
+        cannonOnly.setAlignmentX(LEFT_ALIGNMENT);
+        buttons.add(cannonOnly);
         buttons.add(clear);
         add(buttons, BorderLayout.NORTH);
         locations.setLayout(new BoxLayout(locations, BoxLayout.Y_AXIS));
@@ -60,6 +65,7 @@ public class GuidancePanel extends JPanel {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         add(scroll, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
+        refresh();
     }
 
     private void refresh() {
@@ -81,9 +87,12 @@ public class GuidancePanel extends JPanel {
         if (eligibleOnly.isSelected() && !options.isEmpty() && options.stream().noneMatch(o -> o.getBlockers().isEmpty())) {
             locations.add(text("No locations meet the documented requirements. Uncheck the filter to see why."));
         }
+        String favorite = service.favorite(task);
         for (GuidanceService.Option option : options.stream()
             .filter(o -> !eligibleOnly.isSelected() || o.getBlockers().isEmpty())
-            .sorted(Comparator.comparing(o -> !o.getBlockers().isEmpty()))
+            .filter(o -> !cannonOnly.isSelected() || GuidanceCatalog.cannonStatus(o.getLocation()) == GuidanceCatalog.CannonStatus.ALLOWED)
+            .sorted(Comparator.comparing((GuidanceService.Option o) -> !o.getBlockers().isEmpty())
+                .thenComparing(o -> !o.getLocation().getName().equals(favorite)))
             .collect(java.util.stream.Collectors.toList())) {
             JPanel card = new JPanel();
             card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -95,6 +104,18 @@ public class GuidancePanel extends JPanel {
             card.add(heading);
             card.add(text(option.getBlockers().isEmpty() ? "Known access checks passed" : "Access restricted"));
             card.add(text(location.getTravelNote()));
+            card.add(text("Cannon: " + GuidanceCatalog.cannonStatus(location).getLabel()));
+            JCheckBox preferred = new JCheckBox("Favorite location", location.getName().equals(favorite));
+            preferred.setOpaque(false);
+            preferred.addActionListener(e -> {
+                if (service.setFavorite(task, location, preferred.isSelected())) {
+                    render(lastOptions);
+                } else {
+                    preferred.setSelected(false);
+                    status.setText("Log in to save favorites to your RuneScape profile.");
+                }
+            });
+            card.add(preferred);
             for (String blocker : option.getBlockers()) {
                 card.add(text("Locked: " + blocker));
             }
@@ -112,6 +133,9 @@ public class GuidancePanel extends JPanel {
             card.add(route);
             locations.add(card);
             locations.add(javax.swing.Box.createVerticalStrut(5));
+        }
+        if (locations.getComponentCount() == 0) {
+            locations.add(text("No locations match the selected filters."));
         }
         status.setText("Requirements are a conservative starter checklist, not a guarantee of access. "
             + "Recheck after gear or quest changes; additional task gear may be needed.");
