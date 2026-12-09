@@ -61,7 +61,7 @@ We welcome contributions from the community! To contribute:
         Use a descriptive name for your branch (e.g., feature/improved-search or bugfix/issue-42).
     Make Your Changes:
         Implement your feature or fix the bug.
-        Ensure your code follows the project's coding standards. Which don't really exist currently.
+        Follow AGENTS.md and RuneLite's code conventions.
     Submit a Pull Request:
         Open a pull request with a clear description of your changes.
         Reference any related issues in the description.
@@ -75,7 +75,7 @@ If you encounter any issues or have suggestions for improvements:
 
 ### License
 
-This project is licensed under the MIT License.
+This project is licensed under the BSD 2-Clause License.
 Acknowledgements
 
     OSRS Wiki: Thanks to the Old School RuneScape Wiki for providing detailed information on monsters and Slayer tasks.

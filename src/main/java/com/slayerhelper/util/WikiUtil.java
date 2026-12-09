@@ -1,66 +1,52 @@
 package com.slayerhelper.util;
-import com.slayerhelper.ui.components.Tab;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
+import net.runelite.client.util.LinkBrowser;
 
-public class WikiUtil {
+import javax.swing.JButton;
+import java.awt.Cursor;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
-    public static JButton createLinkButton(String text, final String url) {
+public final class WikiUtil {
+    private static final String BASE_URL = "https://oldschool.runescape.wiki/w/";
+
+    private WikiUtil() {
+    }
+
+    public static JButton createLinkButton(String text, String url) {
         JButton button = new JButton(text);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.setFocusPainted(false);
-
-        button.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                openWebpage(url);
-            }
-        });
-
+        if (url == null || "None".equalsIgnoreCase(text)) {
+            button.setEnabled(false);
+        } else {
+            button.addActionListener(e -> LinkBrowser.browse(url));
+        }
         return button;
     }
 
-    private static void openWebpage(String url) {
-        if (Desktop.isDesktopSupported()) {
-            Desktop desktop = Desktop.getDesktop();
-            try {
-                desktop.browse(new URI(url));
-            } catch (IOException | URISyntaxException e) {
-                e.printStackTrace();
-                // Handle the error according to your needs
-                // For example, show a dialog to the user with the error message
-                JOptionPane.showMessageDialog(null,
-                        "Failed to open the URL. Please check your system settings.",
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        } else {
-            // Handle the case where the desktop is not supported
-            JOptionPane.showMessageDialog(null,
-                    "Desktop is not supported. Unable to open the browser.",
-                    "Error", JOptionPane.ERROR_MESSAGE);
-        }
-    }
     public static String getWikiUrl(String type, String name) {
-        String baseUrl = "https://oldschool.runescape.wiki/w/";
-        String pattern = "_(.+)$"; // Matches an underscore followed by anything at the end
-        switch (type.toLowerCase()) {
+        if (name == null || name.isBlank() || "None".equalsIgnoreCase(name)) {
+            return null;
+        }
+        switch (type.toLowerCase(Locale.ROOT)) {
             case "none":
-                return "about:blank";
+                return null;
             case "map location":
             case "items needed":
             case "monster attack style":
             case "slayer master":
-                return baseUrl + name.replace(" ", "_").replaceFirst(pattern, "");
+            case "monster":
+                return pageUrl(name);
             case "monsters attributes":
-                return baseUrl + name + "_(attribute)";
+                return pageUrl(name + " (attribute)");
             default:
                 throw new IllegalArgumentException("Unknown type: " + type);
         }
     }
-}
 
+    private static String pageUrl(String name) {
+        return BASE_URL + URLEncoder.encode(name.trim().replace(' ', '_'), StandardCharsets.UTF_8);
+    }
+}

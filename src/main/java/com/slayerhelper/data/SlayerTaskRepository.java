@@ -2,17 +2,17 @@ package com.slayerhelper.data;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import com.google.gson.GsonBuilder;
+import com.google.gson.Gson;
 import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.DBTableID;
-import net.runelite.http.api.RuneLiteAPI;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -28,7 +28,8 @@ public class SlayerTaskRepository {
 
 	private static final String JSON_PATH = "/data/slayerTasks.json";
 
-	private static final boolean PRINT_TASKS_TO_CONSOLE = false;
+	@Inject
+	private Gson gson;
 
 	@Inject
 	private Client client;
@@ -83,8 +84,8 @@ public class SlayerTaskRepository {
 		int syntheticId = -1;
 		try (var stream = getClass().getResourceAsStream(JSON_PATH)) {
 			if (stream != null) {
-				try (Reader reader = new InputStreamReader(stream)) {
-					SlayerTaskInfo[] jsonTasks = RuneLiteAPI.GSON.fromJson(reader, SlayerTaskInfo[].class);
+				try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+					SlayerTaskInfo[] jsonTasks = gson.fromJson(reader, SlayerTaskInfo[].class);
 					if (jsonTasks != null) {
 						for (SlayerTaskInfo jsonInfo : jsonTasks) {
 							if (jsonInfo.getId() != 0) {
@@ -113,11 +114,6 @@ public class SlayerTaskRepository {
 			}
 		}
 
-		if (PRINT_TASKS_TO_CONSOLE) {
-			Collection<SlayerTaskInfo> toPrint = getAllTasksWithJson();
-			String json = new GsonBuilder().setPrettyPrinting().create().toJson(toPrint);
-			System.out.println("--- Slayer tasks (with JSON data) ---\n" + json);
-		}
 	}
 
 	public Collection<SlayerTaskInfo> getAllTasksWithJson() {
