@@ -4,6 +4,7 @@ import com.slayerhelper.data.SlayerMaster;
 import lombok.Getter;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 @Getter
@@ -37,11 +38,11 @@ public class SlayerTask {
     }
 
     public String getMonsterLowerCase() {
-        return monster.toLowerCase();
+        return monster.toLowerCase(Locale.ROOT);
     }
 
     public String getMonsterFileName() {
-        String monsterImageName = monster.replace(" ", "_").concat(".png").toLowerCase();
+        String monsterImageName = monster.replace(" ", "_").concat(".png").toLowerCase(Locale.ROOT);
         return String.format("/images/monsters/%s", monsterImageName);
     }
 

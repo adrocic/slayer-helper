@@ -38,6 +38,7 @@ public final class WikiUtil {
             case "monster attack style":
             case "slayer master":
             case "monster":
+            case "alternatives":
                 return pageUrl(name);
             case "monsters attributes":
                 return pageUrl(name + " (attribute)");

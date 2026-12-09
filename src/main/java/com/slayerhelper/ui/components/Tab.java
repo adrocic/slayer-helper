@@ -52,7 +52,8 @@ public class Tab {
     }
 
     private Tab(ImageIcon icon, String[] content, String type, Void unused) {
-        Arrays.sort(content, (a, b) -> Integer.compare(b.length(), a.length()));
+        content = content.clone();
+        Arrays.sort(content, String.CASE_INSENSITIVE_ORDER);
         Objects.requireNonNull(icon, "icon cannot be null");
         Objects.requireNonNull(content, "content cannot be null");
         JPanel contentPanel = new JPanel();
@@ -67,10 +68,6 @@ public class Tab {
             contentPanel.add(new JLabel("Not yet documented"));
         }
         for (String s : content) {
-            JLabel label = new JLabel(s);
-            label.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
-            label.setForeground(Color.WHITE);
-            label.setHorizontalAlignment(SwingConstants.CENTER);
             Container wikiButton = WikiUtil.createLinkButton(s, WikiUtil.getWikiUrl(type, s));
             contentPanel.add(wikiButton);
         }

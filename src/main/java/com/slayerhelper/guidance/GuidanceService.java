@@ -1,6 +1,7 @@
 package com.slayerhelper.guidance;
 
 import com.slayerhelper.domain.SlayerTask;
+import com.slayerhelper.CurrentAssignment;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -35,6 +36,7 @@ import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
 @Singleton
 public class GuidanceService {
     @Inject private Client client;
+    @Inject private CurrentAssignment currentAssignment;
     @Inject private ClientThread clientThread;
     @Inject private EventBus eventBus;
     @Inject private WorldMapPointManager points;
@@ -138,23 +140,8 @@ public class GuidanceService {
     }
 
     private boolean matchingAssignment(SlayerTask task) {
-        if (client.getVarpValue(VarPlayerID.SLAYER_COUNT) <= 0) {
-            return false;
-        }
-        int id = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
-        // Boss sublists need their own destination catalog; never guess their assignment.
-        if (id == 98) {
-            return false;
-        }
-        List<Integer> rows = client.getDBRowsByValue(DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, 0, id);
-        String expected = GuidanceLocation.normalize(task.getMonster());
-        for (int row : rows) {
-            Object[] names = client.getDBTableField(row, DBTableID.SlayerTask.COL_NAME_UPPERCASE, 0);
-            if (names.length > 0 && expected.equals(GuidanceLocation.normalize(String.valueOf(names[0])))) {
-                return true;
-            }
-        }
-        return false;
+        return GuidanceLocation.normalize(task.getMonster())
+            .equals(GuidanceLocation.normalize(currentAssignment.read()));
     }
 
     private String areaName(int area) {

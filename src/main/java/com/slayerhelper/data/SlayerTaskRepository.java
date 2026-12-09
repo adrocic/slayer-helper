@@ -40,11 +40,11 @@ public class SlayerTaskRepository {
 	private SlayerMasterTaskRepository masterTaskRepository;
 
 	@Getter
-	private final Map<Integer, SlayerTaskInfo> tasks = new HashMap<>();
+	private volatile Map<Integer, SlayerTaskInfo> tasks = Map.of();
 
 
 	public void load() {
-		tasks.clear();
+		Map<Integer, SlayerTaskInfo> tasks = new HashMap<>();
 		masterTaskRepository.load();
 		Map<Integer, SlayerTaskInfo> byRow = new HashMap<>();
 
@@ -144,6 +144,7 @@ public class SlayerTaskRepository {
 			}
 		}
 
+		this.tasks = Map.copyOf(tasks);
 	}
 
 	public Collection<SlayerTaskInfo> getAllTasks() {
@@ -157,7 +158,7 @@ public class SlayerTaskRepository {
 	}
 
 	public void clear() {
-		tasks.clear();
+		tasks = Map.of();
 		masterTaskRepository.clear();
 	}
 

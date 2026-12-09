@@ -3,6 +3,10 @@ package com.slayerhelper.guidance;
 import com.slayerhelper.domain.SlayerTask;
 import java.awt.BorderLayout;
 import java.util.List;
+import java.util.Comparator;
+import java.awt.Color;
+import javax.swing.BorderFactory;
+import net.runelite.client.ui.ColorScheme;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -21,7 +25,8 @@ public class GuidancePanel extends JPanel {
     public GuidancePanel(GuidanceService service, SlayerTask task) {
         this.service = service;
         this.task = task;
-        setLayout(new BorderLayout());
+        setLayout(new BorderLayout(0, 6));
+        setOpaque(false);
         JButton refresh = new JButton("Check travel & gear");
         refresh.addActionListener(e -> refresh());
         JButton clear = new JButton("Clear Slayer waypoint");
@@ -31,12 +36,18 @@ public class GuidancePanel extends JPanel {
         });
         JPanel buttons = new JPanel();
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
+        buttons.setOpaque(false);
+        refresh.setAlignmentX(LEFT_ALIGNMENT);
+        clear.setAlignmentX(LEFT_ALIGNMENT);
         buttons.add(refresh);
         buttons.add(clear);
         add(buttons, BorderLayout.NORTH);
         locations.setLayout(new BoxLayout(locations, BoxLayout.Y_AXIS));
+        locations.setOpaque(false);
         JScrollPane scroll = new JScrollPane(locations);
-        scroll.setPreferredSize(new java.awt.Dimension(200, 165));
+        scroll.setPreferredSize(new java.awt.Dimension(180, 220));
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
         add(scroll, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
     }
@@ -56,15 +67,24 @@ public class GuidancePanel extends JPanel {
         if (options.isEmpty()) {
             locations.add(text("No validated travel waypoints for this task yet. Use the Wiki and existing locations tab."));
         }
-        for (GuidanceService.Option option : options) {
+        for (GuidanceService.Option option : options.stream()
+            .sorted(Comparator.comparing(o -> !o.getBlockers().isEmpty()))
+            .collect(java.util.stream.Collectors.toList())) {
+            JPanel card = new JPanel();
+            card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+            card.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+            card.setBorder(BorderFactory.createEmptyBorder(7, 7, 7, 7));
             GuidanceLocation location = option.getLocation();
-            locations.add(new JLabel(location.getName()));
-            locations.add(text(location.getTravelNote()));
+            JTextArea heading = text(location.getName());
+            heading.setForeground(Color.ORANGE);
+            card.add(heading);
+            card.add(text(option.getBlockers().isEmpty() ? "Known access checks passed" : "Access restricted"));
+            card.add(text(location.getTravelNote()));
             for (String blocker : option.getBlockers()) {
-                locations.add(text("Locked: " + blocker));
+                card.add(text("Locked: " + blocker));
             }
             for (String gear : option.getGearStatus()) {
-                locations.add(text(gear));
+                card.add(text(gear));
             }
             JButton map = new JButton("Mark on map");
             JButton route = new JButton("Find route");
@@ -73,8 +93,10 @@ public class GuidancePanel extends JPanel {
             route.setEnabled(eligible);
             map.addActionListener(e -> service.guide(task, location, false, status::setText));
             route.addActionListener(e -> service.guide(task, location, true, status::setText));
-            locations.add(map);
-            locations.add(route);
+            card.add(map);
+            card.add(route);
+            locations.add(card);
+            locations.add(javax.swing.Box.createVerticalStrut(5));
         }
         status.setText("Requirements are a conservative starter checklist, not a guarantee of access. "
             + "Recheck after gear or quest changes; additional task gear may be needed.");
@@ -89,6 +111,9 @@ public class GuidancePanel extends JPanel {
         area.setEditable(false);
         area.setOpaque(false);
         area.setFocusable(false);
+        area.setForeground(Color.WHITE);
+        area.setColumns(16);
+        area.setAlignmentX(LEFT_ALIGNMENT);
         return area;
     }
 }
