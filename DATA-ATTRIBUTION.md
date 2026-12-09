@@ -1,0 +1,5 @@
+# Slayer data sources
+
+Supplemental game facts were checked against the [Old School RuneScape Wiki](https://oldschool.runescape.wiki/w/Slayer_task), including [Sailing launch](https://oldschool.runescape.wiki/w/Update:Sailing_is_OUT_TODAY!), [Wyrmscraig](https://oldschool.runescape.wiki/w/Wyrmscraig_Cavern), [Venators](https://oldschool.runescape.wiki/w/Slayer_task/Venators), [Wyrms](https://oldschool.runescape.wiki/w/Slayer_task/Wyrms), and the [Boss Slayer](https://oldschool.runescape.wiki/w/Boss_Slayer) guide. The Wiki's content license is CC BY-NC-SA; the plugin code retains its BSD-2-Clause license. Data entries are independently structured factual summaries, not copied articles.
+
+`additionalSlayerTasks.json` uses database row IDs verified in RuneLite's `net.runelite.api.gameval.DBTableID.SlayerTask.Row`, rather than assuming the row IDs equal Slayer assignment IDs. Missing fields are intentionally empty, not assertions that no equipment or requirements exist. Verify individual location, gear, and unlock requirements in-game before publication.

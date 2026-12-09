@@ -14,6 +14,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 public class SlayerTaskRepository {
 
 	private static final String JSON_PATH = "/data/slayerTasks.json";
+	private static final String EXTRA_JSON_PATH = "/data/additionalSlayerTasks.json";
 
 	@Inject
 	private Gson gson;
@@ -42,7 +44,9 @@ public class SlayerTaskRepository {
 
 
 	public void load() {
+		tasks.clear();
 		masterTaskRepository.load();
+		Map<Integer, SlayerTaskInfo> byRow = new HashMap<>();
 
 		Map<Integer, Skill> skillMap = new HashMap<>();
 		var enum81 = client.getEnum(81);
@@ -53,7 +57,7 @@ public class SlayerTaskRepository {
 			String skillName = enum680.getStringValue(key);
 
 			if (skillName != null && !skillName.equalsIgnoreCase("SKILL")) {
-				skillMap.put(enum81.getIntValue(key), Skill.valueOf(skillName.toUpperCase()));
+				skillMap.put(enum81.getIntValue(key), Skill.valueOf(skillName.toUpperCase(Locale.ROOT)));
 			}
 		}
 
@@ -78,10 +82,14 @@ public class SlayerTaskRepository {
 			SlayerTaskInfo info = new SlayerTaskInfo(id, name, combat);
 			info.setRequirementsNeedsAll(requirementsNeedsAll);
 			info.setSlayerLevel(requirementsNeedsAll.getOrDefault(Skill.SLAYER, 1));
-			tasks.put(id, info);
+			byRow.put(dbTableRow, info);
+			// Boss subtasks may share assignment IDs; retain each named row.
+			if (tasks.putIfAbsent(id, info) != null) {
+				tasks.put(-dbTableRow, info);
+			}
 		}
 
-		int syntheticId = -1;
+		int syntheticId = Integer.MIN_VALUE;
 		try (var stream = getClass().getResourceAsStream(JSON_PATH)) {
 			if (stream != null) {
 				try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
@@ -89,9 +97,12 @@ public class SlayerTaskRepository {
 					if (jsonTasks != null) {
 						for (SlayerTaskInfo jsonInfo : jsonTasks) {
 							if (jsonInfo.getId() != 0) {
-								tasks.computeIfAbsent(jsonInfo.getId(), id -> new SlayerTaskInfo(id, "", 0)).copyFrom(jsonInfo);
+								SlayerTaskInfo existing = tasks.get(jsonInfo.getId());
+								if (existing != null) {
+									existing.copyFrom(jsonInfo);
+								}
 							} else {
-								jsonInfo.setId(syntheticId--);
+								jsonInfo.setId(syntheticId++);
 								tasks.put(jsonInfo.getId(), jsonInfo);
 							}
 						}
@@ -102,10 +113,29 @@ public class SlayerTaskRepository {
 			log.error("Could not read slayerTasks.json", e);
 		}
 
+		// Extra data uses verified cache row keys instead of guessed assignment IDs.
+		try (var stream = getClass().getResourceAsStream(EXTRA_JSON_PATH)) {
+			if (stream != null) {
+				try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+					SlayerTaskInfo[] extras = gson.fromJson(reader, SlayerTaskInfo[].class);
+					if (extras != null) {
+						for (SlayerTaskInfo extra : extras) {
+							SlayerTaskInfo existing = byRow.get(extra.getTaskRow());
+							if (existing != null) {
+								existing.copyFrom(extra);
+							}
+						}
+					}
+				}
+			}
+		} catch (IOException e) {
+			log.error("Could not read additionalSlayerTasks.json", e);
+		}
+
 		for (Map.Entry<SlayerMaster, List<Integer>> e : masterTaskRepository.getMasters().entrySet()) {
 			SlayerMaster master = e.getKey();
 			for (Integer taskId : e.getValue()) {
-				SlayerTaskInfo info = tasks.get(taskId);
+				SlayerTaskInfo info = byRow.get(taskId);
 				if (info != null) {
 					Set<SlayerMaster> set = new LinkedHashSet<>(info.getSlayerMasters());
 					set.add(master);
@@ -116,8 +146,10 @@ public class SlayerTaskRepository {
 
 	}
 
-	public Collection<SlayerTaskInfo> getAllTasksWithJson() {
-		return tasks.values().stream().filter(SlayerTaskInfo::hasJsonData).collect(Collectors.toList());
+	public Collection<SlayerTaskInfo> getAllTasks() {
+		return tasks.values().stream()
+			.filter(info -> info.getName() != null && !info.getName().isBlank())
+			.collect(Collectors.toList());
 	}
 
 	public SlayerTaskInfo get(int id) {

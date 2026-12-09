@@ -21,6 +21,7 @@ import java.util.Map;
 public class SlayerTaskInfo {
 	@SerializedName("taskid")
 	private int id;
+	private int taskRow;
 	private String name;
 	private int combatLevel;
 	private Map<Skill, Integer> requirementsNeedsAll;
@@ -52,10 +53,10 @@ public class SlayerTaskInfo {
 	}
 
 	public SlayerTask toSlayerTask() {
-		if (name == null || name.isEmpty()) {
+		if (name == null || name.isBlank()) {
 			return null;
 		}
-		Item[] items = itemsRequired.stream()
+		Item[] items = copyList(itemsRequired).stream()
 			.map(itemName -> {
 				SlayerRequiredItem req = SlayerRequiredItem.fromDisplayName(itemName);
 				Integer id = req != null ? req.getItemId() : null;
@@ -70,7 +71,7 @@ public class SlayerTaskInfo {
 			toArray(attributes),
 			toArray(attackStyles),
 			toArray(alternatives),
-			slayerMasters
+			slayerMasters == null ? List.of() : slayerMasters
 		);
 	}
 

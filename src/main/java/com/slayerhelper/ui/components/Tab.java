@@ -32,6 +32,9 @@ public class Tab {
         typeLabel.setHorizontalAlignment(SwingConstants.CENTER);
         typeLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
         contentPanel.add(typeLabel);
+        if (items.length == 0) {
+            contentPanel.add(new JLabel("Not yet documented"));
+        }
         for (Item item : items) {
             String name = item.getName();
             JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
@@ -60,6 +63,9 @@ public class Tab {
         typeLabel.setHorizontalAlignment(SwingConstants.CENTER);
         typeLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
         contentPanel.add(typeLabel);
+        if (content.length == 0) {
+            contentPanel.add(new JLabel("Not yet documented"));
+        }
         for (String s : content) {
             JLabel label = new JLabel(s);
             label.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));

@@ -23,21 +23,20 @@ public class SlayerMasterTaskRepository {
 	public void load() {
 		masters.clear();
 
-		Map<Integer, Integer> rowToTaskId = new HashMap<>();
-		for (Integer dbTableRow : client.getDBTableRows(DBTableID.SlayerTask.ID)) {
-			Integer taskId = (Integer) client.getDBTableField(dbTableRow, DBTableID.SlayerTask.COL_ID, 0)[0];
-			rowToTaskId.put(dbTableRow, taskId);
+		List<Integer> masterRows = client.getDBTableRows(DBTableID.SlayerMasterTask.ID);
+		Integer mortimerId = null;
+		if (masterRows.contains(DBTableID.SlayerMasterTask.Row.MORTIMER_COCKATRICE)) {
+			mortimerId = (Integer) client.getDBTableField(DBTableID.SlayerMasterTask.Row.MORTIMER_COCKATRICE,
+				DBTableID.SlayerMasterTask.COL_MASTER_ID, 0)[0];
 		}
 
-		for (Integer dbTableRow : client.getDBTableRows(DBTableID.SlayerMasterTask.ID)) {
+		for (Integer dbTableRow : masterRows) {
 			Integer masterId = (Integer) client.getDBTableField(dbTableRow, DBTableID.SlayerMasterTask.COL_MASTER_ID, 0)[0];
 			Integer taskRow = (Integer) client.getDBTableField(dbTableRow, DBTableID.SlayerMasterTask.COL_TASK, 0)[0];
-			Integer taskId = rowToTaskId.get(taskRow);
-			if (taskId == null) {
-				continue;
-			}
-			for (SlayerMaster master : SlayerMaster.fromId(masterId)) {
-				masters.computeIfAbsent(master, k -> new ArrayList<>()).add(taskId);
+			List<SlayerMaster> matching = masterId.equals(mortimerId)
+				? List.of(SlayerMaster.MORTIMER) : SlayerMaster.fromId(masterId);
+			for (SlayerMaster master : matching) {
+				masters.computeIfAbsent(master, k -> new ArrayList<>()).add(taskRow);
 			}
 		}
 	}

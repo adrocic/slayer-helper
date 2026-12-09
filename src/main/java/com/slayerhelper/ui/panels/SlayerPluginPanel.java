@@ -4,6 +4,7 @@ import com.slayerhelper.data.SlayerMaster;
 import com.slayerhelper.data.SlayerTaskRepository;
 import com.slayerhelper.domain.SlayerTask;
 import com.slayerhelper.util.SlayerTasksFetcher;
+import com.slayerhelper.util.WikiUtil;
 import com.slayerhelper.ui.renderers.SlayerTasksRenderer;
 import com.slayerhelper.ui.components.*;
 import lombok.extern.slf4j.Slf4j;
@@ -168,7 +169,7 @@ public class SlayerPluginPanel extends PluginPanel {
             monsterLabel.setHorizontalAlignment(SwingConstants.CENTER);
             monsterPanel.add(monsterLabel, BorderLayout.CENTER);
         } catch (NullPointerException e) {
-            log.info("Couldn't find monster image: {}", task.getMonsterFileName());
+            log.debug("Couldn't find monster image: {}", task.getMonsterFileName());
             JLabel fallback = new JLabel(task.getMonster(), SwingConstants.CENTER);
             fallback.setForeground(Color.ORANGE);
             monsterPanel.add(fallback, BorderLayout.CENTER);
@@ -176,6 +177,9 @@ public class SlayerPluginPanel extends PluginPanel {
 
         detailPanel.add(createTabPanel(task).getTabbedPane());
         detailPanel.add(monsterPanel);
+        JButton wiki = WikiUtil.createLinkButton("Open Wiki", WikiUtil.getWikiUrl("monster", task.getMonster()));
+        wiki.setAlignmentX(Component.CENTER_ALIGNMENT);
+        detailPanel.add(wiki);
         detailPanel.add(closeWrapper);
 
         revalidate();

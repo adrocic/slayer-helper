@@ -17,15 +17,15 @@ public class SlayerTasksFetcher {
 	}
 
 	public Collection<SlayerTask> getAllSlayerTasks() {
-		return slayerTaskRepository.getAllTasksWithJson().stream()
+		return slayerTaskRepository.getAllTasks().stream()
 			.map(info -> info.toSlayerTask())
 			.filter(Objects::nonNull)
 			.collect(Collectors.toCollection(ArrayList::new));
 	}
 
 	public Collection<SlayerTask> getSlayerTasksByFilter(String searchText) {
-		String lower = searchText.toLowerCase();
-		return slayerTaskRepository.getAllTasksWithJson().stream()
+		String lower = searchText.toLowerCase(Locale.ROOT);
+		return slayerTaskRepository.getAllTasks().stream()
 			.map(info -> info.toSlayerTask())
 			.filter(Objects::nonNull)
 			.filter(task -> task.getMonsterLowerCase().contains(lower))

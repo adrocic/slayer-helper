@@ -1,0 +1,151 @@
+[
+  {
+    "taskRow": 9414,
+    "locations": [
+      "The Great Conch"
+    ],
+    "attackStyles": [
+      "Melee"
+    ],
+    "alternatives": [
+      "Shellbane gryphon",
+      "Dire Gryphon"
+    ]
+  },
+  {
+    "taskRow": 9415,
+    "locations": [
+      "Ynysdail Cavern"
+    ],
+    "attackStyles": [
+      "Magic"
+    ],
+    "alternatives": [
+      "Elder aquanite"
+    ]
+  },
+  {
+    "taskRow": 9416,
+    "locations": [
+      "Grimstone"
+    ],
+    "attackStyles": [
+      "Melee",
+      "Icy dragonfire"
+    ],
+    "attributes": [
+      "Draconic"
+    ],
+    "itemsRequired": []
+  },
+  {
+    "taskRow": 9405,
+    "locations": [
+      "The Great Conch"
+    ],
+    "attackStyles": [
+      "Melee",
+      "Ranged"
+    ]
+  },
+  {
+    "taskRow": 7201,
+    "locations": [
+      "Vampyrium"
+    ],
+    "attackStyles": [
+      "Melee",
+      "Ranged"
+    ]
+  },
+  {
+    "taskRow": 16939,
+    "locations": [
+      "Vampyrium"
+    ]
+  },
+  {
+    "taskRow": 6339,
+    "locations": [
+      "Morytania Spider Cave"
+    ],
+    "alternatives": [
+      "Araxxor",
+      "Dreadborn Araxyte"
+    ]
+  },
+  {
+    "taskRow": 6340,
+    "locations": [
+      "Stalker Den"
+    ]
+  },
+  {
+    "taskRow": 6337,
+    "locations": [
+      "Poison Waste Slayer Dungeon"
+    ],
+    "itemsRequired": [
+      "Crystal chime"
+    ],
+    "alternatives": [
+      "Warped terrorbird",
+      "Warped tortoise"
+    ]
+  },
+  {
+    "taskRow": 6338,
+    "locations": [
+      "Neypotzli",
+      "Ruins of Tapoyauik"
+    ],
+    "alternatives": [
+      "Sulphur Nagua",
+      "Frost Nagua",
+      "Earthen Nagua"
+    ]
+  },
+  {
+    "taskRow": 6327,
+    "locations": [
+      "Forthos Dungeon"
+    ]
+  },
+  {
+    "taskRow": 6328,
+    "locations": [
+      "Forthos Dungeon"
+    ]
+  },
+  {
+    "taskRow": 6329,
+    "locations": [
+      "Karuulm Slayer Dungeon"
+    ]
+  },
+  {
+    "taskRow": 6330,
+    "locations": [
+      "Catacombs of Kourend"
+    ]
+  },
+  {
+    "taskRow": 6332,
+    "locations": [
+      "Hosidius",
+      "Crabclaw Isle"
+    ]
+  },
+  {
+    "taskRow": 6333,
+    "locations": [
+      "Hosidius",
+      "Waterbirth Island"
+    ],
+    "alternatives": [
+      "Sand crab",
+      "Rock crab",
+      "Ammonite crab"
+    ]
+  }
+]

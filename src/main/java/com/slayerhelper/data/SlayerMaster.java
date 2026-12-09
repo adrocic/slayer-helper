@@ -11,11 +11,14 @@ public enum SlayerMaster {
 	VANNAKA(3, "Vannaka"),
 	CHAELDAR(4, "Chaeldar"),
 	DURADEL(5, "Duradel"),
+	KURADAL(5, "Kuradal"),
 	NIEVE(6, "Nieve"),
 	STEVE(6, "Steve"),
 	KRYSTILIA(7, "Krystilia"),
 	KONAR(8, "Konar quo Maten"),
-	SPIRA(9, "Spria");
+	SPIRA(9, "Spria"),
+	// Resolve the actual master ID from a named cache row in the repository.
+	MORTIMER(-1, "Mortimer");
 
 	private final int id;
 	private final String displayName;
@@ -39,7 +42,7 @@ public enum SlayerMaster {
 	public static List<SlayerMaster> fromId(int id) {
 		List<SlayerMaster> result = new ArrayList<>();
 		for (SlayerMaster master : values()) {
-			if (master.id == id) {
+			if (master != MORTIMER && master.id == id) {
 				result.add(master);
 			}
 		}
